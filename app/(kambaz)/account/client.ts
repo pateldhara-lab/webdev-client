@@ -24,3 +24,27 @@ export const signout = async () => {
   const response = await axiosWithCredentials.post(`${USERS_API}/signout`);
   return response.data;
 };
+export const findAllUsers = async () => {
+  const { data } = await axiosWithCredentials.get(USERS_API);
+  return data;
+};
+export const findUsersByRole = async (role: string) => {
+  const { data } = await axiosWithCredentials.get(`${USERS_API}?role=${encodeURIComponent(role)}`);
+  return data;
+};
+export const findUsersByPartialName = async (name: string) => {
+  const { data } = await axiosWithCredentials.get(`${USERS_API}?name=${encodeURIComponent(name)}`);
+  return data;
+};
+export const findUserById = async (id: string) => {
+  const { data } = await axiosWithCredentials.get(`${USERS_API}/${id}`);
+  return data;
+};
+export const createUser = async (user: unknown) => {
+  const { data } = await axiosWithCredentials.post(USERS_API, user);
+  return data;
+};
+export const deleteUser = async (userId: string) => {
+  const { data } = await axiosWithCredentials.delete(`${USERS_API}/${userId}`);
+  return data;
+};

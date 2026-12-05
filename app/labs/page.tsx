@@ -18,10 +18,13 @@ export default function Labs() {
           <Link href="/labs/lab3">Lab 3: JavaScript Fundamentals</Link>
         </li>
         <li>
-          <Link href="/labs/lab4">Lab 4</Link>
+          <Link href="/labs/lab4" id="wd-lab4-link">Lab 4</Link>
         </li>
         <li>
-          <Link href="/labs/lab5">Lab 5: RESTful Web APIs</Link>
+          <Link href="/labs/lab5" id="wd-lab5-link">Lab 5: RESTful Web APIs</Link>
+        </li>
+        <li>
+          <Link href="/labs/lab6" id="wd-lab6-link">Lab 6: MongoDB</Link>
         </li>
         <li>
           <Link href="/">Kambaz</Link>

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CourseCard from "./CourseCard";
 import {
   emptyCourse,
@@ -7,25 +7,52 @@ import {
   type Course,
 } from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
-import * as db from "../database";
+import * as client from "../courses/client";
 
 const FIELD =
   "mb-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5";
 
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
-  const addCourse = useCoursesStore((state) => state.addCourse);
-  const updateCourse = useCoursesStore((state) => state.updateCourse);
+  const setCourses = useCoursesStore((state) => state.setCourses);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const [course, setCourse] = useState<Course>(emptyCourse);
+  const [error, setError] = useState("");
   const { currentUser } = useAccountContext();
-  const visibleCourses = currentUser
-    ? courses.filter((c) =>
-        db.enrollments.some(
-          (enrollment) =>
-            enrollment.user === currentUser._id && enrollment.course === c._id,
-        ),
-      )
-    : courses;
+
+  // Every course comes from MongoDB; enrolledIds says which ones the signed-in user is in.
+  const reload = useCallback(async () => {
+    try {
+      setError("");
+      setCourses(await client.fetchAllCourses());
+      if (currentUser) {
+        const mine = await client.findMyCourses();
+        setEnrolledIds(mine.map((item: { _id: string }) => item._id));
+      } else {
+        setEnrolledIds([]);
+      }
+    } catch {
+      setError("Unable to reach the server.");
+    }
+  }, [currentUser, setCourses]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    reload();
+  }, [reload]);
+
+  const onAddCourse = async () => {
+    await client.createCourse(course);
+    await reload();
+  };
+  const onUpdateCourse = async () => {
+    await client.updateCourse(course);
+    await reload();
+  };
+  const onDeleteCourse = async (courseId: string) => {
+    await client.deleteCourse(courseId);
+    await reload();
+  };
 
   return (
     <div id="wd-dashboard">
@@ -37,7 +64,7 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
           id="wd-add-new-course-click"
-          onClick={() => addCourse(course)}
+          onClick={onAddCourse}
         >
           Add
         </button>
@@ -45,11 +72,14 @@ export default function Dashboard() {
           type="button"
           className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
           id="wd-update-course-click"
-          onClick={() => updateCourse(course)}
+          onClick={onUpdateCourse}
         >
           Update
         </button>
       </h5>
+      {error && (
+        <p className="rounded bg-red-100 px-3 py-2 text-red-800">{error}</p>
+      )}
       <input
         className={`mt-2 ${FIELD}`}
         value={course.name}
@@ -77,16 +107,21 @@ export default function Dashboard() {
         id="wd-course-start-date"
       />
       <hr />
-      <h2 id="wd-dashboard-published">
-        Published Courses ({visibleCourses.length})
-      </h2>
+      <h2 id="wd-dashboard-published">Published Courses ({courses.length})</h2>
       <hr />
       <div
         id="wd-dashboard-courses"
         className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
       >
-        {visibleCourses.map((c) => (
-          <CourseCard key={c._id} course={c} onEdit={() => setCourse(c)} />
+        {courses.map((c) => (
+          <CourseCard
+            key={c._id}
+            course={c}
+            enrolledIds={enrolledIds}
+            onChange={reload}
+            onEdit={() => setCourse(c)}
+            onDelete={() => onDeleteCourse(c._id)}
+          />
         ))}
       </div>
     </div>

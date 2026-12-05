@@ -6,10 +6,15 @@ import { useAccountContext } from "./AccountContext";
 
 export default function AccountNavigation() {
   const { currentUser } = useAccountContext();
-  const links = currentUser
-    ? (["profile"] as const)
-    : (["signin", "signup"] as const);
+  const links: string[] = currentUser ? ["profile"] : ["signin", "signup"];
+  if (currentUser?.role === "ADMIN") links.push("users");
   const pathname = usePathname() ?? "";
+  const labels: Record<string, string> = {
+    signin: "Signin",
+    signup: "Signup",
+    profile: "Profile",
+    users: "Users",
+  };
   return (
     <div id="wd-account-navigation" className="wd list-group rounded-none text-lg">
       {links.map((link) => {
@@ -18,17 +23,14 @@ export default function AccountNavigation() {
           <Link
             key={link}
             href={href}
+            id={`wd-account-${link}-link`}
             className={
-              pathname === href
+              pathname.startsWith(href)
                 ? "list-group-item active border-0"
                 : "list-group-item border-0 text-red-600"
             }
           >
-            {link === "signin"
-              ? "Signin"
-              : link === "signup"
-                ? "Signup"
-                : "Profile"}
+            {labels[link]}
           </Link>
         );
       })}
